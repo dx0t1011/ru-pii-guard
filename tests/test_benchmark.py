@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from ru_pii_guard._dataset import generate
 from ru_pii_guard.benchmark import evaluate
 
@@ -60,3 +62,11 @@ def test_cli_reproduces_report_outside_checkout(tmp_path):
     assert report == json.loads((ROOT / "benchmark/report.json").read_bytes())
     for kind, m in report["kinds"].items():
         assert m["f1"] >= (0.85 if kind == "passport" else 0.95)
+
+
+def test_invalid_annotation_is_reported_without_value(tmp_path):
+    (tmp_path / "x.txt").write_text("private")
+    record = {"doc": "x.txt", "spans": [{"kind": "email", "start": 2, "end": 99}]}
+    (tmp_path / "labels.jsonl").write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="^Invalid benchmark span$"):
+        evaluate(tmp_path)

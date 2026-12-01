@@ -52,3 +52,8 @@ def test_checksum_context_and_overlap():
 
 def test_large_text():
     assert not find("а" * (1024 * 1024))
+
+
+def test_overlong_email_and_nearby_valid_field():
+    text = "a@" + "long." * 60 + "example; ИНН 7707083893"
+    assert [m.kind for m in find(text)] == ["inn"]

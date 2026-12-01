@@ -54,3 +54,12 @@ def test_mapping_errors_and_collisions(tmp_path):
     assert cli("mask", "-", "-o", path, "--map", path).returncode == 1
     assert cli("find", "-", data=b"\xff").returncode == 1
     assert cli("benchmark", "--help").returncode == 0
+
+
+def test_unwritable_second_destination_preserves_existing_map(tmp_path):
+    mapping = tmp_path / "keys.json"
+    mapping.write_text("{}")
+    result = cli("mask", "-", "--map", mapping, "-o", tmp_path, data=b"qa@example.org")
+    assert result.returncode == 1
+    assert mapping.read_text() == "{}"
+    assert list(tmp_path.iterdir()) == [mapping]

@@ -21,7 +21,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-cov>=4", "ruff>=0.4", "mypy>=1.8", "build>=1.0", "twine>=5.0"]
+dev = ["pytest>=7", "pytest-cov>=7", "ruff>=0.4", "mypy>=1.8,<1.20", "build>=1.0", "twine>=5.0"]
 
 [project.scripts]
 ru-pii-guard = "ru_pii_guard.cli:main"
@@ -50,3 +50,12 @@ files = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.coverage.run]
+patch = ["subprocess"]
+source = ["ru_pii_guard"]
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 90
+precision = 2

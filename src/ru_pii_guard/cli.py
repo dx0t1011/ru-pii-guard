@@ -50,6 +50,8 @@ def _write(files: dict[Path, str]) -> None:
     with ExitStack() as stack:
         staged = []
         for destination, content in files.items():
+            if destination.exists() and not destination.is_file():
+                raise ValueError("Output must be a regular file")
             with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
                 tmp = Path(stream.name)
                 stack.callback(tmp.unlink, missing_ok=True)
