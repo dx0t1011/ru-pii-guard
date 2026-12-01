@@ -1,0 +1,13 @@
+{"doc": "01.txt", "spans": [{"kind": "inn", "start": 65, "end": 75}, {"kind": "kpp", "start": 81, "end": 90}, {"kind": "ogrn", "start": 97, "end": 110}, {"kind": "account", "start": 138, "end": 158}, {"kind": "bik", "start": 179, "end": 188}, {"kind": "phone", "start": 210, "end": 228}, {"kind": "email", "start": 238, "end": 260}]}
+{"doc": "02.txt", "spans": [{"kind": "phone", "start": 49, "end": 66}, {"kind": "email", "start": 75, "end": 97}, {"kind": "passport", "start": 113, "end": 125}]}
+{"doc": "03.txt", "spans": [{"kind": "inn", "start": 57, "end": 69}, {"kind": "snils", "start": 118, "end": 132}]}
+{"doc": "04.txt", "spans": [{"kind": "inn", "start": 129, "end": 139}, {"kind": "kpp", "start": 145, "end": 154}]}
+{"doc": "05.txt", "spans": [{"kind": "snils", "start": 25, "end": 39}, {"kind": "oms", "start": 51, "end": 67}, {"kind": "passport", "start": 85, "end": 102}]}
+{"doc": "06.txt", "spans": [{"kind": "email", "start": 51, "end": 64}, {"kind": "phone", "start": 77, "end": 93}]}
+{"doc": "07.txt", "spans": [{"kind": "inn", "start": 32, "end": 44}, {"kind": "kpp", "start": 50, "end": 59}, {"kind": "ogrn", "start": 66, "end": 79}, {"kind": "inn", "start": 96, "end": 106}]}
+{"doc": "08.txt", "spans": [{"kind": "passport", "start": 40, "end": 58}, {"kind": "snils", "start": 67, "end": 81}]}
+{"doc": "09.txt", "spans": [{"kind": "iban", "start": 27, "end": 54}]}
+{"doc": "10.txt", "spans": [{"kind": "ogrnip", "start": 38, "end": 53}, {"kind": "inn", "start": 58, "end": 70}]}
+{"doc": "11.txt", "spans": [{"kind": "card", "start": 30, "end": 49}]}
+{"doc": "12.txt", "spans": [{"kind": "phone", "start": 11, "end": 29}]}
+{"doc": "13.txt", "spans": []}

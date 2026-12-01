@@ -72,9 +72,11 @@ assert unmask(текст, словарь) == исходник
 
 ## Benchmark / Бенчмарк
 
-250 synthetic documents, including 50 with distractors, cover contracts, résumés, receipts, emails and certificates. Seed `20260101`. A true positive requires the same kind and a nonempty overlap, with each span counted once. Overall metrics use pooled counts. These results describe the synthetic corpus.
+Two corpora, two different claims. Both are small; neither replaces a run on your own documents.
 
-В наборе 250 синтетических документов пяти жанров, включая 50 с ложными кандидатами. Совпадение засчитывается один раз при одинаковом типе и непустом пересечении интервалов. Строка overall рассчитана по суммарным TP, FP и FN. Качество на документах других форматов может отличаться.
+### Synthetic corpus — regression guard
+
+250 generated documents (50 with distractors), seed `20260101`. The generator and the detector are siblings: a high score means known formats still work, not that real documents are handled. Do not read it as real-world accuracy.
 
 | Kind | TP | FP | FN | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -93,14 +95,22 @@ assert unmask(текст, словарь) == исходник
 | snils | 90 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
 | overall | 1249 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
 
-Reproduce the table from the checkout / Воспроизведение таблицы:
+### Independent corpus — real forms
+
+13 hand-written documents from `benchmark/independent/sources.py`: contracts, résumés, receipts, invoices, IBAN, ОГРНИП, passports as «серия … номер …», product codes as distractors. Built by `build.py` with exact offsets and scored like the synthetic set. Table and reproduction: [benchmark/independent/README.md](benchmark/independent/README.md).
+
+**Что это значит.** Синтетика ловит регрессии, ручной набор проверяет реальные форматы. Ни один набор не заменяет прогон на ваших документах: перед отправкой во внешний сервис просмотрите результат.
+
+Reproduce from the checkout / Воспроизведение:
 
 ```bash
 python benchmark/generate.py --seed 20260101
 python benchmark/evaluate.py --report benchmark/report.json
+python benchmark/independent/build.py
+python benchmark/evaluate.py --dataset benchmark/independent/dataset --report benchmark/independent/report.json
 ```
 
-The installed `benchmark` command generates the same dataset in a temporary directory. [Raw metrics](benchmark/report.json) · [Benchmark specification](benchmark/spec.md) · [Engineering decisions](DECISIONS.md).
+[Raw metrics](benchmark/report.json) · [Independent corpus](benchmark/independent/README.md) · [Benchmark specification](benchmark/spec.md) · [Engineering decisions](DECISIONS.md).
 
 ## Release / Выпуск версии
 

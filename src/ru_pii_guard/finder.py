@@ -67,7 +67,12 @@ _BARE = {
     "phone": re.compile(rf"(?<![\w+]){_PHONE}(?!\w)"),
     "snils": re.compile(r"(?<!\w)(?:[0-9]{3}[-\s]{1,3}){2}[0-9]{3}[-\s]{1,3}[0-9]{2}(?!\w)"),
     "inn": re.compile(r"(?<!\w)[0-9]{4}[\s-]{1,3}(?:[0-9]{8}|[0-9]{6})(?!\w)"),
-    "passport": re.compile(r"(?<!\w)(?:[0-9]{4}|[0-9]{2}\s{1,3}[0-9]{2})\s{1,3}[0-9]{6}(?!\w)"),
+    "passport": re.compile(
+        r"(?<!\w)(?P<value>(?:[0-9]{4}|[0-9]{2}[\s-]{1,3}[0-9]{2}),?"
+        r"(?:[\s-]{1,3}(?:номер|№|N)[\s-]{0,3}|[\s-]{1,3})"
+        r"[0-9]{6})(?!\w)",
+        re.I,
+    ),
     "card": re.compile(r"(?<!\w)(?:[0-9]{4}[-\s]{1,3}){3}[0-9]{4}(?:[-\s]{0,3}[0-9]{1,3})?(?!\w)"),
 }
 _COMPACT = re.compile(r"(?<!\w)[0-9]{10,20}(?!\w)")
@@ -84,7 +89,8 @@ _BY_LENGTH = {
     20: "account",
 }
 _NEGATIVE = re.compile(
-    r"(?:договор[а-я]*|заказ[а-я]*|накладн[а-я]*|за[яа]вк[а-я]*|invoice|лицевой\s+сч[её]т(?:\s+жкх)?)"
+    r"(?:договор[а-я]*|заказ[а-я]*|накладн[а-я]*|за[яа]вк[а-я]*|артикул[а-я]*|"
+    r"штрих[-\s]?код|sku|код\s+товара|invoice|лицевой\s+сч[её]т(?:\s+жкх)?)"
     r"(?:\s+номер)?[\s№:#-]*$",
     re.I,
 )
@@ -123,7 +129,8 @@ def find(text: str) -> list[Match]:
             add(kind, *m.span("value"), 3)
     for kind, pattern in _BARE.items():
         for m in pattern.finditer(text):
-            add(kind, *m.span(), 2, bare_digits=kind == "inn")
+            span = m.span("value") if "value" in m.re.groupindex else m.span()
+            add(kind, *span, 2, bare_digits=kind == "inn")
     for m in _COMPACT.finditer(text):
         digit_kind = _BY_LENGTH.get(m.end() - m.start())
         if digit_kind and not _NEGATIVE.search(text[max(0, m.start() - 48) : m.start()]):

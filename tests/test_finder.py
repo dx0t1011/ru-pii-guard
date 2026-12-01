@@ -57,3 +57,33 @@ def test_large_text():
 def test_overlong_email_and_nearby_valid_field():
     text = "a@" + "long." * 60 + "example; ИНН 7707083893"
     assert [m.kind for m in find(text)] == ["inn"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "паспорт серия 4512 номер 345678",
+        "паспорт 45 12 № 345678",
+        "Паспорт РФ: серия 4512, номер 345678",
+        "паспорт 4512 N 345678",
+        "серия 45 12 номер 345678",
+    ],
+)
+def test_passport_with_word_or_number_sign(text):
+    (match,) = find(text)
+    assert (match.kind, match.value) == ("passport", "4512345678")
+
+
+def test_passport_words_do_not_leak_into_other_numbers():
+    assert not find("договор № 4512345678")
+    assert not find("счёт № 45 12")
+
+
+def test_product_codes_are_not_identifiers():
+    for text in (
+        "Артикул 9876543210",
+        "штрихкод 9876543210",
+        "SKU 9876543210",
+        "код товара 9876543210",
+    ):
+        assert not find(text)

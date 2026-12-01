@@ -54,3 +54,13 @@ def test_no_input_in_errors():
             call("secret", "private")
     with pytest.raises(ValueError, match="^Invalid identifier structure$"):
         normalize("inn", "private")
+
+
+def test_passport_normalize_accepts_interleaved_words():
+    for value in ("4512 номер 345678", "45 12 № 345678", "4512, номер 345678", "4512 N 345678"):
+        assert normalize("passport", value) == "4512345678"
+
+
+def test_passport_normalize_rejects_foreign_characters():
+    with pytest.raises(ValueError):
+        normalize("passport", "4512345678!")

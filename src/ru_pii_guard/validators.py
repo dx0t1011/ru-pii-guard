@@ -37,7 +37,11 @@ def normalize(kind: str, value: str) -> str:
             if len(local) <= 64:
                 return local + "@" + domain.lower()
     else:
-        compact = re.sub(r"[\s()-]", "", value)
+        if kind == "passport":
+            # Real forms interleave words: "серия 4512 номер 345678", "45 12 № 345678".
+            compact = re.sub(r"(?i)номер|\bN\b|№|[\s,.\-]", "", value)
+        else:
+            compact = re.sub(r"[\s()-]", "", value)
         if compact.isascii():
             compact = compact.upper()
             if re.fullmatch(_SHAPES[kind], compact):
