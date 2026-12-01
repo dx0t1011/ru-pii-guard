@@ -1,0 +1,2 @@
+include CHANGELOG.md DECISIONS.md SPEC.md TASKS.md
+include benchmark/generate.py benchmark/evaluate.py benchmark/report.json benchmark/spec.md

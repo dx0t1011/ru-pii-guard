@@ -1,54 +1,127 @@
 # ru-pii-guard
 
-Find, validate, normalize and reversibly mask Russian PII before you send a document to an LLM.
+Find and mask Russian identifiers locally before sharing a contract, résumé or receipt with an LLM. Keep the mapping on your machine to restore the original spellings in the reply. Python 3.9+, standard library only at runtime. [Русское руководство](#русское-руководство).
 
-Existing PII filters are trained on Western formats. For them an INN is just ten digits, and ten digits in a contract are more often a contract number. `ru-pii-guard` knows Russian identifiers, checks their control sums, and replaces them with placeholders you can restore locally after the model answers.
+## Install and try it
 
-**Status: v0.1 in development.** See [SPEC.md](SPEC.md) and [TASKS.md](TASKS.md).
-
-## Why
-
-People paste contracts, resumes and receipts into chatbots. Every paste leaks passport numbers, INNs and phone numbers. Masking locally first keeps the data on your machine.
-
-## Install (once released)
-
-```bash
-pip install ru-pii-guard
-```
-
-## Quick start
+From a checkout of this repository, run `python -m pip install -e .`. After the owner publishes the release, use `python -m pip install ru-pii-guard`.
 
 ```python
 import ru_pii_guard as r
 
-text = "ИНН 7707083893, тел +7 912 345-67-89"
-
+text = "ИНН 7707083893, тел. 8 (912) 345-67-89"
 masked, mapping = r.mask(text)
-# masked  = "ИНН [INN_1], тел [PHONE_1]"
-# mapping = {"INN_1": "7707083893", "PHONE_1": "+79123456789"}
+assert masked == "ИНН [INN_1], тел. [PHONE_1]"
+assert r.unmask(masked, mapping) == text
+assert r.unmask("Call [PHONE_1]", mapping) == "Call 8 (912) 345-67-89"
+assert r.redact(text) == "ИНН [REDACTED], тел. [REDACTED]"
 
-# send `masked` to an LLM, get the answer back, then:
-restored = r.unmask(answer, mapping)
+first = r.find(text)[0]
+assert (first.kind, first.start, first.end, first.confidence) == ("inn", 4, 14, 1.0)
+assert r.validate(first.kind, first.value)
+assert r.normalize("phone", "8 (912) 345-67-89") == "+79123456789"
 ```
+
+`find` returns non-overlapping spans in source order. Offsets index Python characters and exclude the end. `normalize` checks the shape, and `validate` also verifies the check digits where applicable. Unknown kinds and malformed inputs to `normalize` raise `ValueError`. For customer bank accounts use `validate("account", number, bik=bank_code)`. Without a BIK the result is `False`.
 
 ## CLI
 
 ```bash
 ru-pii-guard find document.txt
-ru-pii-guard mask document.txt -o document.masked.txt --map keys.json
-ru-pii-guard unmask answer.txt --map keys.json -o answer.restored.txt
+ru-pii-guard mask - --map keys.json < document.txt > masked.txt
+ru-pii-guard unmask masked.txt --map keys.json -o restored.txt
+ru-pii-guard validate --kind inn 7707083893
+ru-pii-guard benchmark --report report.json
 ```
 
-## Supported identifiers
+Files and streams use UTF-8. Use `-` for stdin and omit `-o` for stdout. `find` emits a JSON array, `mask` saves a local JSON object, and `validate` signals the result by exit code. Codes are 0 for success, 1 for an input or I/O error, and 2 for a failed validation.
 
-INN, SNILS, OGRN, OGRNIP, KPP, BIK, account, bank card (Luhn), OMS, passport, phone, email, IBAN.
+## Detection rules and limits
+
+- Supported kinds are `inn`, `snils`, `ogrn`, `ogrnip`, `kpp`, `bik`, `account`, `card`, `oms`, `passport`, `phone`, `email` and `iban`. Checksums establish arithmetic consistency. Issuance and ownership require independent verification.
+- Checksum confidence is 1.0 on success and 0.5 for a recognized candidate that fails verification or an account lacking an unambiguous nearby BIK. Labels help distinguish card and policy numbers, or KPP and BIK. Ties favor a field label and a distinctive format. Longer spans win first.
+- Passport detection uses a field label or a four-digit series and six-digit number (confidence 0.75). Russian telephone candidates start with +7, 7 or 8 and have ten more digits. Email uses an ASCII dot-atom local part and a dotted domain. Phone and email confidence is 0.98. IBAN checks the generic structure and MOD-97. Country-specific account registries and quoted or internationalized email addresses are outside this release.
+- Identical original spellings share a token within a document. Different formatting receives separate tokens so the map restores whitespace, line breaks and punctuation exactly. Unknown tokens survive restoration.
 
 ## Security
 
-- No network. No telemetry.
-- Values are never written to logs or error messages.
-- The mapping is a local JSON file you control.
+Processing runs locally without network access, telemetry or logging of identifier values. `find` results, restored documents and JSON mappings contain plaintext identifiers. Keep the mapping private and send only the masked document. Review the result for unsupported identifiers and missed spans. Use `redact` when restoration is unnecessary.
 
-## License
+## Русское руководство
 
-MIT
+Пакет находит и маскирует российские реквизиты перед отправкой документа во внешний сервис. Для установки из репозитория выполните `python -m pip install -e .`. Требуется Python 3.9 или новее. Пример Python и команды выше можно выполнить без изменений.
+
+```python
+from ru_pii_guard import mask, unmask
+
+исходник = "Паспорт 45 12 345678"
+текст, словарь = mask(исходник)
+assert текст == "Паспорт [PASSPORT_1]"
+assert unmask(текст, словарь) == исходник
+```
+
+`find` возвращает тип, нормализованное значение, границы в символах исходной строки и уверенность. `validate` проверяет структуру и доступную контрольную сумму. Для расчётного счёта передайте БИК через `bik=` в Python или `--bik` в CLI. `redact` заменяет найденные фрагменты без словаря восстановления. CLI читает UTF-8 из файла или stdin (`-`) и по умолчанию пишет в stdout. Коды выхода 0, 1 и 2 означают успех, ошибку ввода и отрицательную проверку соответственно.
+
+### Безопасность
+
+Текст обрабатывается локально. Пакет не обращается к сети, не собирает телеметрию и не записывает реквизиты в логи или сообщения об ошибках. JSON-словарь содержит исходные значения в открытом виде. Храните его отдельно от текста, который отправляете наружу.
+
+### Ограничения
+
+Паспорт распознаётся по подписи или сочетанию серии и номера. Телефон должен иметь префикс +7, 7 или 8. Для email поддерживается распространённая запись ASCII. В спорных цифровых форматах помогает подпись поля. Проверка суммы ничего не говорит о выдаче документа. Одинаковые написания получают один токен, разные сохраняются раздельно для точного восстановления.
+
+## Benchmark / Бенчмарк
+
+250 synthetic documents, including 50 with distractors, cover contracts, résumés, receipts, emails and certificates. Seed `20260101`. A true positive requires the same kind and a nonempty overlap, with each span counted once. Overall metrics use pooled counts. These results describe the synthetic corpus.
+
+В наборе 250 синтетических документов пяти жанров, включая 50 с ложными кандидатами. Совпадение засчитывается один раз при одинаковом типе и непустом пересечении интервалов. Строка overall рассчитана по суммарным TP, FP и FN. Качество на документах других форматов может отличаться.
+
+| Kind | TP | FP | FN | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| account | 88 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| bik | 96 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| card | 92 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| email | 101 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| iban | 111 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| inn | 98 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| kpp | 90 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| ogrn | 93 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| ogrnip | 99 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| oms | 102 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| passport | 93 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| phone | 96 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| snils | 90 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| overall | 1249 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+
+Reproduce the table from the checkout / Воспроизведение таблицы:
+
+```bash
+python benchmark/generate.py --seed 20260101
+python benchmark/evaluate.py --report benchmark/report.json
+```
+
+The installed `benchmark` command generates the same dataset in a temporary directory. [Raw metrics](benchmark/report.json) · [Benchmark specification](benchmark/spec.md) · [Engineering decisions](DECISIONS.md).
+
+## Release / Выпуск версии
+
+Owner workflow / Порядок действий для владельца:
+
+1. Update the version in `pyproject.toml`, `src/ru_pii_guard/__init__.py` and the version smoke test. Record changes in `CHANGELOG.md`. Commit, push, and wait for CI on Python 3.9–3.13.
+2. In a clean checkout of that commit, build and check both distributions. Use a fresh `dist/` directory for each release.
+
+   ```bash
+   python -m pip install -e ".[dev]"
+   ruff check .
+   mypy --strict src
+   pytest --cov=ru_pii_guard --cov-fail-under=90
+   python -m build
+   python -m twine check dist/*
+   ```
+
+3. Tag the verified commit (for example `v0.1.0`). When ready to publish, the owner runs `python -m twine upload dist/*` with their PyPI credentials and pushes the tag.
+
+Для выпуска обновите версию пакета, smoke-тест и журнал изменений. После зелёного CI соберите и проверьте архивы в чистом каталоге. Владелец ставит тег версии и публикует проверенные файлы командой выше.
+
+## License / Лицензия
+
+MIT © dx0t1011. [License text](LICENSE).
