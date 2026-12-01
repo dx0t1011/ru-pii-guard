@@ -147,6 +147,12 @@ Publishing uses PyPI trusted publishing: no API token is stored anywhere. The Gi
 
 For a manual re-run without a tag, use **Actions → Publish to PyPI → Run workflow**.
 
+## Legal / Правовая информация
+
+This package is a technical protection measure, not legal advice and not statutory anonymisation under 152-ФЗ. The operator who processes personal data remains responsible for having a lawful basis and for cross-border transfer decisions. The library has no network access, does not collect or store personal data, and does not connect to government systems. See [LEGAL.md](LEGAL.md) for the details, including the relevant Russian norms (152-ФЗ, ст. 272.1 УК РФ, ст. 13.11 КоАП РФ).
+
+Пакет — техническая мера защиты, а не юридическое обезличивание по 152-ФЗ. Ответственность за обработку персональных данных несёт оператор. Библиотека не имеет доступа к сети, не собирает и не хранит персональные данные и не подключается к государственным системам. Подробности — в [LEGAL.md](LEGAL.md).
+
 ## License / Лицензия
 
 MIT © dx0t1011. [License text](LICENSE).
