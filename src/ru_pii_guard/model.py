@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -13,7 +13,7 @@ class Match:
     """
 
     kind: str
-    value: str
+    value: str = field(repr=False)
     start: int
     end: int
     confidence: float = 1.0
