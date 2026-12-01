@@ -9,10 +9,10 @@ import sys
 import tempfile
 from contextlib import ExitStack
 from dataclasses import asdict
-from importlib import import_module
 from pathlib import Path
 from typing import NoReturn
 
+from .benchmark import run
 from .finder import find
 from .masker import mask, unmask
 from .validators import validate
@@ -70,9 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate":
             return 0 if validate(args.kind, args.value, bik=args.bik) else 2
         if args.command == "benchmark":
-            # The packaged benchmark implements the same entry point as the repository script.
-            bench = import_module("ru_pii_guard.benchmark")
-            print(bench.run(args.report))
+            print(run(args.report))
             return 0
 
         source = None if args.file == "-" else Path(args.file)
@@ -102,6 +100,6 @@ def main(argv: list[str] | None = None) -> int:
         if output is None:
             sys.stdout.buffer.write(result.encode("utf-8"))
         return 0
-    except (OSError, ValueError, ImportError, RecursionError):
+    except (OSError, ValueError, RecursionError):
         print("Invalid input or unavailable file.", file=sys.stderr)
         return 1
