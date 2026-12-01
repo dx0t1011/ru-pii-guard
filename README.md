@@ -1,5 +1,10 @@
 # ru-pii-guard
 
+[![CI](https://github.com/dx0t1011/ru-pii-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/dx0t1011/ru-pii-guard/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/ru-pii-guard)](https://pypi.org/project/ru-pii-guard/)
+[![Python](https://img.shields.io/pypi/pyversions/ru-pii-guard)](https://pypi.org/project/ru-pii-guard/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Find and mask Russian identifiers locally before sharing a contract, résumé or receipt with an LLM. Keep the mapping on your machine to restore the original spellings in the reply. Python 3.9+, standard library only at runtime. [Русское руководство](#русское-руководство).
 
 ## Install and try it
