@@ -29,6 +29,40 @@ assert r.normalize("phone", "8 (912) 345-67-89") == "+79123456789"
 
 `find` returns non-overlapping spans in source order. Offsets index Python characters and exclude the end. `normalize` checks the shape, and `validate` also verifies the check digits where applicable. Unknown kinds and malformed inputs to `normalize` raise `ValueError`. For customer bank accounts use `validate("account", number, bik=bank_code)`. Without a BIK the result is `False`.
 
+## Real-world use cases / Реальные сценарии
+
+The pattern is the same everywhere: the document never leaves your machine in readable form. You mask first, the model or the other party sees placeholders, you restore locally afterwards.
+
+**1. Sending a contract to a chat LLM.** A lawyer or accountant exports a contract with a client's passport and bank details, runs `mask`, asks the model to flag risky clauses, then `unmask` restores the real values in the answer. The model never receives the passport number.
+
+**2. A service that proxies documents to an LLM.** Your backend receives a document, masks it, calls the model, restores the answer. This is the most common production pattern:
+
+```python
+import ru_pii_guard as r
+
+def ask_llm(document: str) -> str:
+    masked, mapping = r.mask(document)
+    answer = client.chat.completions.create(
+        model="...", messages=[{"role": "user", "content": masked}]
+    ).choices[0].message.content
+    return r.unmask(answer, mapping)
+```
+
+**3. Cleaning a dataset before handing it to a contractor.** A data engineer runs `redact` over a dump, so exports and support tickets contain no INNs or phone numbers.
+
+**4. Publishing a document.** `redact` before posting a scanned receipt, a court filing or a sample contract in a public repository.
+
+**5. Building test fixtures.** Replace real customer rows with `[INN_1]`-style tokens, or use the benchmark generators for synthetic data.
+
+### Environment / Среда использования
+
+- A local machine or CI runner with Python 3.9+. No server, no account, no network call.
+- The library in application code, or the CLI in a shell pipeline: `cat doc.txt | ru-pii-guard mask - --map keys.json > masked.txt`.
+- You process data you are allowed to process: your own, your company's, or a client's under a contract or consent. The library is a technical protection measure; it does not create a legal basis and is not statutory anonymisation under 152-ФЗ.
+- Do not use it on data you obtained without lawful access. See [LEGAL.md](LEGAL.md).
+
+**Не используйте пакет на данных, к которым у вас нет законного доступа.** Маскировка — техническая мера защиты, а не основание для обработки.
+
 ## CLI
 
 ```bash
