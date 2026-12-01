@@ -38,6 +38,7 @@ The pattern is the same everywhere: the document never leaves your machine in re
 **2. A service that proxies documents to an LLM.** Your backend receives a document, masks it, calls the model, restores the answer. This is the most common production pattern:
 
 ```python
+# docs-only: needs your own LLM client
 import ru_pii_guard as r
 
 def ask_llm(document: str) -> str:
