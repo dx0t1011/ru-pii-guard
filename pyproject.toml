@@ -23,6 +23,12 @@ classifiers = [
 [project.optional-dependencies]
 dev = ["pytest>=7", "pytest-cov>=7", "ruff>=0.4", "mypy>=1.8,<1.20", "build>=1.0", "twine>=5.0"]
 
+[project.urls]
+Homepage = "https://github.com/dx0t1011/ru-pii-guard"
+Repository = "https://github.com/dx0t1011/ru-pii-guard"
+Issues = "https://github.com/dx0t1011/ru-pii-guard/issues"
+Changelog = "https://github.com/dx0t1011/ru-pii-guard/blob/main/CHANGELOG.md"
+
 [project.scripts]
 ru-pii-guard = "ru_pii_guard.cli:main"
 

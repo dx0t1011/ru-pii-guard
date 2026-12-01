@@ -114,23 +114,33 @@ python benchmark/evaluate.py --dataset benchmark/independent/dataset --report be
 
 ## Release / Выпуск версии
 
-Owner workflow / Порядок действий для владельца:
+Publishing uses PyPI trusted publishing: no API token is stored anywhere. The GitHub Actions workflow exchanges a short-lived OIDC token with PyPI.
 
-1. Update the version in `pyproject.toml`, `src/ru_pii_guard/__init__.py` and the version smoke test. Record changes in `CHANGELOG.md`. Commit, push, and wait for CI on Python 3.9–3.13.
-2. In a clean checkout of that commit, build and check both distributions. Use a fresh `dist/` directory for each release.
+**One-time setup by the owner / Однократная настройка владельцем:**
+
+1. Sign in to PyPI and open <https://pypi.org/manage/account/publishing/>.
+2. Add a **pending publisher** with exactly these values:
+   - PyPI Project Name: `ru-pii-guard`
+   - Owner: `dx0t1011`
+   - Repository name: `ru-pii-guard`
+   - Workflow name: `publish.yml`
+   - Environment name: `pypi`
+3. Push a tag. `release.yml` builds artifacts and creates the GitHub Release; `publish.yml` then publishes to PyPI automatically.
+
+**Release checklist / Чек-лист выпуска:**
+
+1. Update the version in `pyproject.toml`, `src/ru_pii_guard/__init__.py` and `tests/test_import.py`. Record changes in `CHANGELOG.md`.
+2. Run `ruff check .`, `mypy --strict src`, `pytest`, `python -m build` and `twine check dist/*`. Commit and push; wait for CI.
+3. Tag and push:
 
    ```bash
-   python -m pip install -e ".[dev]"
-   ruff check .
-   mypy --strict src
-   pytest --cov=ru_pii_guard --cov-fail-under=90
-   python -m build
-   python -m twine check dist/*
+   git tag v0.1.0
+   git push origin v0.1.0
    ```
 
-3. Tag the verified commit (for example `v0.1.0`). When ready to publish, the owner runs `python -m twine upload dist/*` with their PyPI credentials and pushes the tag.
+4. Watch the **Release** and **Publish to PyPI** workflows. The package appears at <https://pypi.org/project/ru-pii-guard/>.
 
-Для выпуска обновите версию пакета, smoke-тест и журнал изменений. После зелёного CI соберите и проверьте архивы в чистом каталоге. Владелец ставит тег версии и публикует проверенные файлы командой выше.
+For a manual re-run without a tag, use **Actions → Publish to PyPI → Run workflow**.
 
 ## License / Лицензия
 
